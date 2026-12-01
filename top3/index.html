@@ -87,6 +87,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--y);outline-offset:2
 .end .sub{color:var(--mut);margin:6px 0 16px}
 pre{background:#151213;border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0 0 10px;font:15px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row .story{background:var(--r);color:#fff}
 table{width:100%;border-collapse:collapse;margin:18px 0 6px;font-size:15px}
 td{padding:7px 4px;border-top:1px solid var(--line)}
 td.k{width:2.4em;font-family:Bungee,sans-serif;color:var(--y)}
@@ -230,7 +231,7 @@ dialog.htp::backdrop{background:#0009;backdrop-filter:blur(2px)}
     <h3 id="eh"></h3>
     <p class="sub" id="es"></p>
     <pre id="share"></pre>
-    <div class="row"><button id="copy" type="button">Copy result</button><span class="small" id="cm"></span></div>
+    <div class="row"><button id="story" class="story" type="button">Share to your Story</button><button id="copy" class="ghost" type="button">Copy result</button><span class="small" id="cm"></span></div>
     <p class="next">Next puzzle in <b id="cd">--:--:--</b></p>
     <div class="glob" id="glob" hidden></div>
     <div class="stats" id="stats"></div>
@@ -427,6 +428,55 @@ const celebrate=()=>{const m=document.querySelector(".marq");m.classList.remove(
   fanfare();setTimeout(confetti,500);
   setTimeout(()=>$("end").scrollIntoView({behavior:reduce()?"auto":"smooth",block:"start"}),2400)};
 
+
+/* Share to your Story: draws a 1080x1920 picture of the result, then opens the phone's share menu (or downloads it) */
+const storyCard=async()=>{const c=cur(),n=S.t.length,W=1080,H=1920,cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");
+  try{await Promise.all(["400 40px Bungee","800 40px Archivo","600 40px Archivo"].map(f=>document.fonts.load(f)))}catch(e){}
+  const Y="#fdba09",R="#a60606",D="#1d1a1b",INK="#f6efe2";
+  const rr=(X,Y0,w,hh,r)=>{x.beginPath();x.roundRect(X,Y0,w,hh,r)};
+  const wrap=(t,X,Y0,maxW,lh,font,col,align)=>{x.font=font;x.fillStyle=col;x.textAlign=align||"center";const words=String(t).split(" ");let line="",yy=Y0;
+    for(const w of words){const test=line?line+" "+w:w;if(x.measureText(test).width>maxW&&line){x.fillText(line,X,yy);line=w;yy+=lh}else line=test}
+    if(line)x.fillText(line,X,yy);return yy+lh};
+  const lines=(t,maxW,font)=>{x.font=font;const words=String(t).split(" ");let line="",k=1;for(const w of words){const test=line?line+" "+w:w;if(x.measureText(test).width>maxW&&line){k++;line=w}else line=test}return k};
+  // background and marquee frame with bulbs
+  x.fillStyle=D;x.fillRect(0,0,W,H);
+  x.fillStyle=R;rr(36,36,W-72,H-72,40);x.fill();x.fillStyle=D;rr(76,76,W-152,H-152,26);x.fill();
+  x.fillStyle="#ffe9a8";for(let i=0;i<14;i++){const bx=90+i*(W-180)/13;[56,H-56].forEach(by=>{x.beginPath();x.arc(bx,by,9,0,7);x.fill()})}
+  for(let i=1;i<24;i++){const by=56+i*(H-112)/24;[56,W-56].forEach(bx=>{x.beginPath();x.arc(bx,by,9,0,7);x.fill()})}
+  // logo pill
+  let yy=250;x.fillStyle=Y;rr(150,yy,W-300,120,60);x.fill();
+  try{const im=new Image();im.src="logo.png";await im.decode();x.drawImage(im,185,yy+15,150,90)}catch(e){}
+  x.fillStyle=D;x.textAlign="left";x.font="800 38px Archivo";x.fillText("The Podcast Nobody",355,yy+55);x.fillText("Asked For",355,yy+98);
+  // title
+  yy=480;x.textAlign="center";x.fillStyle=INK;x.font="600 46px Archivo";x.fillText("Which are the",W/2,yy);
+  x.fillStyle=Y;x.font="400 136px Bungee";x.fillText("TOP 3...",W/2,yy+150);
+  x.fillStyle="#aea3a0";x.font="600 36px Archivo";x.fillText("Puzzle #"+(idx+1)+" · "+fmt(idx),W/2,yy+215);
+  yy=wrap(c.t,W/2,yy+300,W-260,60,"800 50px Archivo",INK);
+  // the grid: each try is a row of three squares, tries sit side by side
+  const sq=56,gp=8,grpW=3*sq+2*gp,grpGap=34,colors={c:"#3fa34d",p:Y,x:"#4a4344"},tot=S.t.length*grpW+(S.t.length-1)*grpGap;yy+=20;
+  S.t.forEach((t,i)=>{const gx=W/2-tot/2+i*(grpW+grpGap);t.g.forEach((g,j)=>{x.fillStyle=colors[g];rr(gx+j*(sq+gp),yy,sq,sq,10);x.fill()})});
+  yy+=sq+60;
+  // the brag
+  const ep=c.ep&&c.ep.title?c.ep.title:"";
+  const brag=won()?`I got The Podcast Nobody Asked For's Daily Puzzle in ${n} ${n===1?"try":"tries"} and all I got was this shareable picture to post on social media.`
+                  :`I failed The Podcast Nobody Asked For's Daily Puzzle and all I got was this shareable picture to post on social media.`;
+  const tell=ep?`It then told me to listen to the episode "${ep}"`:"It then told me to listen to The Podcast Nobody Asked For.";
+  const bf="600 40px Archivo",tf="800 40px Archivo",bw=W-320,lh=54,bh=(lines(brag,bw,bf)+lines(tell,bw,tf))*lh+100;
+  x.fillStyle=Y;rr(130,yy,W-260,bh,30);x.fill();
+  let ty=wrap(brag,W/2,yy+72,bw,lh,bf,D);wrap(tell,W/2,ty+12,bw,lh,tf,R);
+  yy+=bh+80;
+  // the game's address, big enough to type in
+  x.fillStyle=Y;x.font="400 46px Bungee";x.textAlign="center";x.fillText("PLAY TODAY'S PUZZLE AT",W/2,yy);
+  x.font="800 38px Archivo";const url="thepodcastnobodyaskedfor.co.uk/top3",uw=x.measureText(url).width+70;
+  x.fillStyle=R;rr(W/2-uw/2,yy+30,uw,90,45);x.fill();x.fillStyle="#fff";x.fillText(url,W/2,yy+89);
+  return new Promise(res=>cv.toBlob(res,"image/png"))};
+$("story").addEventListener("click",async()=>{const b=$("story");b.disabled=true;$("cm").textContent="Drawing your picture…";
+  try{const blob=await storyCard(),file=new File([blob],"top3-"+(idx+1)+".png",{type:"image/png"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});$("cm").textContent="In Instagram, pick Your story."}catch(e){$("cm").textContent=""}}
+    else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+      $("cm").textContent="Saved. Add it to your Story from your photos."}}
+  catch(e){$("cm").textContent="Gremlins ate the picture. Try again."}
+  b.disabled=false});
 $("copy").addEventListener("click",()=>{const t=shareText();
   try{navigator.clipboard.writeText(t).then(()=>{$("cm").textContent="Copied. Go and gloat."},()=>{$("cm").textContent="Copy blocked, select the text above instead."})}catch(e){$("cm").textContent="Copy blocked, select the text above instead."}});
 const tick=()=>{const now=new Date(),p=k=>Date.parse(now.toLocaleString("en-US",{timeZone:k}));
